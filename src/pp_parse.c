@@ -3757,6 +3757,16 @@ static pp_node *parse_statement_inner(pp_parser *P) {
                 advance(P);
                 scope_pop(P); scope_pop(P);
                 P->in_sub = save; P->state_n = save_state; P->argw = save_argw;
+                if (b->b && b->b->type == N_CONST) { pp_release(b->b->val); b->b->val = pp_undef(); }   /* (the body is not kept: its prototype text goes) */
+                if (had_proto) {
+                    /* sub name (PROTO);: prototype("name") must know it before the body comes,
+                       so the declaration is the statement __setproto(\&name, "PROTO") */
+                    pp_node *c = node(P, N_CALL); c->sym = n->sym; c->flags |= 2;
+                    pp_node *r = node(P, N_REF); r->a = c;
+                    pp_node *sp = node(P, N_BUILTIN); sp->op = (uint8_t)pp_builtin_id("__setproto", 10, NULL);
+                    node_add(sp, r); node_add(sp, const_str(P, proto_text, proto_text_len));
+                    return sp;
+                }
                 return NULL;
             }
             parse_block_stmts(P, b);

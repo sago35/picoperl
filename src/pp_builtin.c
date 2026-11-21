@@ -1331,7 +1331,10 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
             const char *pkg = n->n > 1 && n->list[1]->type == N_CONST && n->list[1]->val.t == PP_STR ? n->list[1]->val.u.s->d : "main";
             int bn = strstr(nm, "::") ? pp_snprintf(buf, sizeof buf, "&%s", !strncmp(nm, "main::", 6) ? nm + 6 : nm)
                    : strcmp(pkg, "main") ? pp_snprintf(buf, sizeof buf, "&%s::%s", pkg, nm) : pp_snprintf(buf, sizeof buf, "&%s", nm);
-            code = pp_resolve_sub(I, pp_intern(I, buf, bn));
+            pp_sym *sy = pp_intern(I, buf, bn);
+            code = pp_resolve_sub(I, sy);
+            /* a sub that is only declared so far (sub name; / \&name taken): its placeholder */
+            if (!code && sy->gcell && sy->gcell->kind == PP_OSCALAR && sy->gcell->u.scalar.t == PP_REF && sy->gcell->u.scalar.u.o->kind == PP_OCODE) code = sy->gcell->u.scalar.u.o;
         }
         pp_val r = pp_undef();
         if (code) {
@@ -1372,7 +1375,12 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     case B_SETPROTO: {   /* __setproto(\&code, PROTO): Scalar::Util::set_prototype; undef removes it */
         pp_list a = {0};
         if (!eval_args(I, n, 0, &a)) { pp_list_free(&a); return pp_undef(); }
-        if (a.n >= 2 && a.v[0].t == PP_REF && a.v[0].u.o->kind == PP_OCODE) {
+        if (a.n < 1 || a.v[0].t != PP_REF || a.v[0].u.o->kind != PP_OCODE) {
+            int isref = a.n > 0 && a.v[0].t == PP_REF;
+            pp_list_free(&a);
+            return pp_die(I, isref ? "set_prototype: not a subroutine reference" : "set_prototype: not a reference");
+        }
+        if (a.n >= 2) {
             pp_val p = a.v[1].t == PP_UNDEF ? pp_undef() : pp_str_val(pp_to_str(a.v[1]));
             pp_tie_set(a.v[0].u.o, p);
         }
