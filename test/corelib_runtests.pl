@@ -17,6 +17,7 @@
 # 最後に、合格数・スキップ数と、理由別・場所別の集計を出す。
 #
 # 合否は TAP として判定する (下の本体を参照)。1 テスト 10 秒で打ち切る。
+# picoperl には zlib が無いので、テストには PERL5_AT_NO_ZLIB=1 を渡す (Archive::Tar が圧縮なしの経路を使う)。
 # 環境変数 CORELIB_SAVE=DIR を付けると、通らなかったテストの出力を DIR/配布物__テスト.out に残す。
 # picoperl の lib/ に代用品があるモジュールは、配布物に同梱の版ではなく代用品で実行する (下の説明を参照)。
 use strict; use warnings; use File::Find; use Cwd qw(getcwd);
@@ -53,7 +54,7 @@ for my $d (sort keys %dist) {
     for my $t (@t) {
         my $dir = $d =~ /\.t$/ ? $root : "$root/$d";
         (my $tt = $t) =~ s{^\Q$d\E/}{} unless $d =~ /\.t$/;
-        my $out = `cd '$dir' && PICOPERL_LIB='$lib' timeout 10 '$pico' '$tt' 2>&1 </dev/null`;
+        my $out = `cd '$dir' && PERL5_AT_NO_ZLIB=1 PICOPERL_LIB='$lib' timeout 10 '$pico' '$tt' 2>&1 </dev/null`;
         my $code = $? >> 8; $nt++;
         my $save = sub { return unless $ENV{CORELIB_SAVE}; (my $n = "$d|$tt") =~ s{[/|]}{__}g; open my $o, '>', "$ENV{CORELIB_SAVE}/$n.out" or return; print $o $out; close $o };
         # 合否は TAP として判定する: 終了コード 0、TODO でない not ok が無い、項目が 1 つ以上ある、

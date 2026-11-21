@@ -389,6 +389,11 @@ Test2 や autodie がサブの素性を知るのに使う範囲で、構文木�
 ハッシュや配列の要素への参照 (`\$h{a}`) は、要素そのものとは別のスカラーとして保存されます。真偽値 (`!!1`) は 1 と空文字列になります。
 `lock_store` などはロックせずに読み書きします。
 
+**`Archive::Tar`** (perl 同梱の版) は、圧縮していない tar の読み書きができます。picoperl には zlib が無いので、
+読み込む前に `BEGIN { $ENV{PERL5_AT_NO_ZLIB} = 1 }` と書いて、gzip を使わない経路を選ばせてください
+(これが無いと、圧縮なしの tar まで IO::Zlib 経由で開こうとして失敗します)。モジュールが大きいので、ボードの RAM には収まりません
+(ホスト版とブラウザ版向けです)。
+
 **`Errno`** の picoperl 版 (`lib/Errno.pm`): エラー番号の定数 (`ENOENT`、`EEXIST` など約 130 個、Linux の値) と `%!` です。
 `use Errno qw(ENOENT);` のあと `$! == ENOENT`、`use Errno;` のあと `$!{ENOENT}` と書けます。Fcntl と同じく、定数は使われたものだけ作られます。
 perl との違い: `%!` は `use Errno` (または `require Errno`) したあとでだけ使えます (perl は `%!` を書くと自動で読み込みます)。
