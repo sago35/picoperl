@@ -897,6 +897,54 @@ static pp_val do_print(pp_interp *I, pp_node *n, int id) {
 /* dispatcher                                                          */
 /* ------------------------------------------------------------------ */
 
+/* chomp / chop of one argument: $_ (a == NULL), a scalar, an array or a hash (every element), a
+   list of those, or an assignment to them: chomp(my @lines = <FH>) assigns first and then works
+   on what was assigned to. 0 after a die. */
+static int chomp_one(int op, pp_val *s) {
+    if (s->t == PP_UNDEF) return 0;
+    if (s->t != PP_STR) { pp_str *tmp = pp_to_str(*s); pp_release(*s); *s = pp_str_val(tmp); }
+    if (s->u.s->len > 0 && (op == B_CHOP || s->u.s->d[s->u.s->len - 1] == '\n')) {
+        pp_str *ns2 = pp_str_new(s->u.s->d, s->u.s->len - 1); pp_release(*s); *s = pp_str_val(ns2);
+        return 1;
+    }
+    return 0;
+}
+static int chomp_target(pp_interp *I, int op, pp_node *a, int *count) {
+    if (!a) { *count += chomp_one(op, &I->g_underscore->u.scalar); return 1; }
+    if (a->type == N_ASSIGN && a->a && (a->a->type == N_LIST || a->a->type == N_RV2AV || a->a->type == N_RV2HV
+                                        || (a->a->type == N_VAR && a->a->sym->name[0] != '$')
+                                        || (a->a->type == N_MY && (a->a->n != 1 || a->a->list[0]->type != N_VAR || a->a->list[0]->sym->name[0] != '$')))) {
+        pp_list tmp = {0};
+        pp_release(pp_eval(I, a, CTX_LIST, &tmp));
+        pp_list_free(&tmp);
+        if (I->ctl) return 0;
+        return chomp_target(I, op, a->a, count);
+    }
+    if (a->type == N_LIST || a->type == N_MY) {
+        for (int i = 0; i < a->n; i++) if (a->list[i]->type != N_NOP && !chomp_target(I, op, a->list[i], count)) return 0;
+        return 1;
+    }
+    if ((a->type == N_VAR && a->sym->name[0] == '@') || a->type == N_RV2AV) {
+        pp_obj *arr = pp_get_array(I, a, 0, NULL);
+        if (!arr) return !I->ctl;
+        for (int i = 0; i < arr->u.arr.n; i++) if (arr->u.arr.v[i].t == PP_STR) *count += chomp_one(op, &arr->u.arr.v[i]);
+        if (arr->tied) pp_tie_writeback(I, arr);
+        pp_obj_decref(arr);
+        return 1;
+    }
+    if ((a->type == N_VAR && a->sym->name[0] == '%') || a->type == N_RV2HV) {
+        pp_obj *h = pp_get_hash(I, a, 0, NULL);
+        if (!h) return !I->ctl;
+        for (int i = 0; i < h->u.hash.n; i++) if (h->u.hash.e[i].klen >= 0 && h->u.hash.e[i].v.t == PP_STR) *count += chomp_one(op, &h->u.hash.e[i].v);
+        if (h->tied) pp_tie_writeback(I, h);
+        pp_obj_decref(h);
+        return 1;
+    }
+    pp_val *slot = pp_lvalue(I, a);
+    if (!slot) return 0;
+    *count += chomp_one(op, slot);
+    return 1;
+}
 pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     switch (n->op) {
     case B_PRINT: case B_PRINTF: case B_SAY: return ret(ctx, out, do_print(I, n, n->op));
@@ -1457,36 +1505,8 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     }
     case B_CHOMP: case B_CHOP: {
         int count = 0;
-        pp_node *targets[1]; pp_node **tl; int nt;
-        if (n->n == 0) { targets[0] = NULL; tl = targets; nt = 1; }
-        else if (n->list[0]->type == N_LIST) { tl = n->list[0]->list; nt = n->list[0]->n; }
-        else { targets[0] = n->list[0]; tl = targets; nt = 1; }
-        for (int t = 0; t < nt; t++) {
-            pp_node *a = tl[t];
-            pp_val *slots[1]; pp_val **sl = slots; int ns = 1;
-            pp_obj *arr = NULL;
-            if (a && ((a->type == N_VAR && a->sym->name[0] == '@') || a->type == N_RV2AV)) {
-                arr = pp_get_array(I, a, 0, NULL);
-                if (!arr) return pp_undef();
-                for (int i = 0; i < arr->u.arr.n; i++) {
-                    pp_val *s = &arr->u.arr.v[i];
-                    if (s->t == PP_STR && s->u.s->len > 0 && (n->op == B_CHOP || s->u.s->d[s->u.s->len - 1] == '\n')) {
-                        pp_str *ns2 = pp_str_new(s->u.s->d, s->u.s->len - 1); pp_release(*s); *s = pp_str_val(ns2); count++;
-                    }
-                }
-                pp_obj_decref(arr);
-                continue;
-            }
-            if (!a) { slots[0] = &I->g_underscore->u.scalar; }
-            else { slots[0] = pp_lvalue(I, a); if (!slots[0]) return pp_undef(); }
-            for (int i = 0; i < ns; i++) {
-                pp_val *s = sl[i];
-                if (s->t != PP_STR) { pp_str *tmp = pp_to_str(*s); pp_release(*s); *s = pp_str_val(tmp); }
-                if (s->u.s->len > 0 && (n->op == B_CHOP || s->u.s->d[s->u.s->len - 1] == '\n')) {
-                    pp_str *ns2 = pp_str_new(s->u.s->d, s->u.s->len - 1); pp_release(*s); *s = pp_str_val(ns2); count++;
-                }
-            }
-        }
+        if (n->n == 0) { if (!chomp_target(I, n->op, NULL, &count)) return pp_undef(); }
+        else if (!chomp_target(I, n->op, n->list[0], &count)) return pp_undef();
         return ret(ctx, out, pp_int(count));
     }
     case B_RAND: {
