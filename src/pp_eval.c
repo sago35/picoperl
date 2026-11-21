@@ -2581,10 +2581,13 @@ void pp_request_exit(pp_interp *I, int code) {
 /* load and run a file once (force: `do FILE` semantics) */
 static pp_val do_require(pp_interp *I, const char *fn, int force) {
     int fnlen = (int)strlen(fn);
-    if (!force && pp_hash_find(I->loaded, fn, fnlen)) return pp_int(1);
-    if (!force) {   /* it did not compile before (%INC keeps the name with undef): not tried again */
+    if (!force) {
+        /* %INC says what is loaded: a script may put a name there itself ($INC{"My.pm"} = 1 for a
+           package written in the same file) or take one out to load the file again. A name kept
+           with undef did not compile before and is not tried again. */
         pp_val *prev = pp_hash_find(pp_global(I, pp_intern(I, "%INC", 4)), fn, fnlen);
         if (prev && prev->t == PP_UNDEF) return pp_die(I, "Attempt to reload %s aborted.\nCompilation failed in require", fn);
+        if (prev) return pp_int(1);
     }
     /* the directories in @INC (use lib 'dir'; unshift @INC, ...) come first, then the places
        the host looks in by itself. A path that says where it is (/abs, ./rel) is taken as is. */
@@ -2601,12 +2604,16 @@ static pp_val do_require(pp_interp *I, const char *fn, int force) {
         if (!src) pp_snprintf(found, sizeof found, "%s", fn);
     }
     if (!src) src = pp_host_read_file(fn);
+    if (!src && pp_module_ignored(fn)) {             /* require strict; / require warnings;: pragmas the parser handles, no file */
+        pp_val *slot = pp_hash_slot(pp_global(I, pp_intern(I, "%INC", 4)), fn, fnlen);
+        pp_release(*slot); *slot = pp_cstr(fn);
+        return pp_int(1);
+    }
     if (!src) return pp_die(I, "Can't locate %s in @INC (you may need to install the module)", fn);
     {   /* %INC: what was loaded, and from where */
         pp_val *slot = pp_hash_slot(pp_global(I, pp_intern(I, "%INC", 4)), fn, fnlen);
         pp_release(*slot); *slot = pp_cstr(found);
     }
-    pp_hash_set(I->loaded, fn, fnlen, pp_int(1));
     int err = 0;
     char *fname = pp_xmalloc(fnlen + 1); memcpy(fname, fn, fnlen + 1);   /* outlives the AST */
     /* the file that asked for this one (a `use` in a file still being parsed) keeps its own
@@ -2623,7 +2630,6 @@ static pp_val do_require(pp_interp *I, const char *fn, int force) {
         free(I->subdefs);
         I->subdefs = outer_subs; I->nsubdefs = outer_nsubs; I->pending_env = outer_pending;
         if (I->ctl != CTL_EXIT) {   /* not loaded after all; %INC remembers the failure, as in perl */
-            pp_hash_delete(I->loaded, fn, fnlen, NULL);
             pp_val *slot = pp_hash_slot(pp_global(I, pp_intern(I, "%INC", 4)), fn, fnlen);
             pp_release(*slot); *slot = pp_undef();
         }
@@ -2641,7 +2647,6 @@ static pp_val do_require(pp_interp *I, const char *fn, int force) {
     pp_val r = pp_exec_unit(I, unit, CTX_SCALAR, NULL);
     I->frame = fr.up;
     if (I->ctl == CTL_DIE) {   /* it died while running: not loaded, and remembered as failed like a compile error */
-        pp_hash_delete(I->loaded, fn, fnlen, NULL);
         pp_val *slot = pp_hash_slot(pp_global(I, pp_intern(I, "%INC", 4)), fn, fnlen);
         pp_release(*slot); *slot = pp_undef();
     }
@@ -4008,7 +4013,6 @@ pp_interp *pp_new(void) {
     I->arena = pp_arena_new();
     I->env = NULL;
     I->max_depth = 100;
-    I->loaded = pp_obj_new(PP_OHASH);
     I->sym_args = pp_intern(I, "@_", 2);
     I->sym_underscore = pp_intern(I, "$_", 2);
     I->sym_a = pp_intern(I, "$a", 2);
@@ -4064,7 +4068,6 @@ void pp_free(pp_interp *I) {
     pp_list_free(&I->ret);
     pp_release(I->err);
     pp_release(I->try_err);
-    pp_obj_decref(I->loaded);
     pp_regex_cleanup(I);
     pp_env_decref(I->globals);
     for (int i = 0; i < PP_SYM_BUCKETS; i++) { pp_sym *s = I->syms[i]; while (s) { pp_sym *n = s->next; free(s); s = n; } }

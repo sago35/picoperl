@@ -3495,6 +3495,18 @@ static const char *ignored_modules[] = {
     "diagnostics", "experimental", "English", NULL
 };
 
+/* "strict.pm", "Some/Pragma.pm": a module that `use` skips (the parser does its work) */
+int pp_module_ignored(const char *file) {
+    char name[64]; int n = 0;
+    for (const char *p = file; *p && n < 60; p++) {
+        if (*p == '/') { name[n++] = ':'; name[n++] = ':'; }
+        else name[n++] = *p;
+    }
+    if (n < 4 || memcmp(name + n - 3, ".pm", 3) != 0) return 0;
+    name[n - 3] = 0;
+    for (int i = 0; ignored_modules[i]; i++) if (!strcmp(name, ignored_modules[i])) return 1;
+    return !strcmp(name, "strict") || !strcmp(name, "warnings") || !strcmp(name, "integer");
+}
 static pp_node *parse_use(pp_parser *P) {
     int is_no = cur_is_ident(P, "no");
     advance(P);

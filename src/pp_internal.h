@@ -56,6 +56,7 @@ pp_obj *pp_get_hash_raw(pp_interp *I, pp_node *n, int vivify);
 extern int pp_tie_count;                           /* how many ties exist (0: nothing to look up) */
 /* call METHOD on a tie object (or a class name) with args; must: die when there is no such method */
 int     pp_std_write(pp_interp *I, int fd, const char *buf, int len);   /* STDOUT / STDERR after open(STDOUT, ...): 1 when written */
+int     pp_module_ignored(const char *file);            /* "strict.pm": a pragma that `use` skips */
 void    pp_glob_undef(pp_interp *I, pp_val v);          /* undef *name */
 pp_obj *pp_find_method(pp_interp *I, const char *cls, const char *name);   /* borrowed; NULL: the class cannot do it */
 int     pp_isa(pp_interp *I, const char *cls, const char *want);
