@@ -4074,7 +4074,9 @@ static void shrink_ast(pp_arena *arena, pp_node *n) {
 /* a parse failed: its own subs leave the list, those of files it loaded meanwhile stay */
 static void drop_own_subs(pp_interp *I, int from) {
     int k = from;
-    for (int i = from; i < I->nall_subdefs; i++) if (I->all_subdefs[i]->flags & PP_SUB_FILEDONE) I->all_subdefs[k++] = I->all_subdefs[i];
+    /* (what a BEGIN block or `use` of the file kept stays too: heap nodes that a closure made
+       there may point into, `use constant NAME => sub { ... }`. They are freed by pp_free.) */
+    for (int i = from; i < I->nall_subdefs; i++) if (I->all_subdefs[i]->flags & (PP_NODE_HEAP | PP_SUB_FILEDONE)) I->all_subdefs[k++] = I->all_subdefs[i];
     I->nall_subdefs = k;
 }
 /* Parse a file, or (site != NULL) the code of an eval STRING. The eval code starts with the
