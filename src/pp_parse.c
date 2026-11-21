@@ -3100,7 +3100,7 @@ static pp_node *parse_ident_term(pp_parser *P) {
         return v;
     }
     if (((len == 3 && !memcmp(id, "tie", 3)) || (len == 4 && !memcmp(id, "tied", 4)) || (len == 5 && !memcmp(id, "untie", 5)))
-        && !(nx->type == T_OP && !strcmp(nx->op, "=>")) && !is_declared(P, sym_sigil(P, '&', id, len))) {
+        && !(nx->type == T_OP && !strcmp(nx->op, "=>")) && (forced_core || !overrides_builtin(P, sym_sigil(P, '&', id, len), id, len))) {
         /* tie VAR, CLASS, LIST / tied VAR / untie VAR: calls __tie(\VAR, CLASS, LIST) etc., so
            the function gets the variable itself (a glob for a handle) */
         advance(P);
@@ -3115,7 +3115,7 @@ static pp_node *parse_ident_term(pp_parser *P) {
         return len == 3 ? c : parse_postfix(P, c);
     }
     if (((len == 4 && !memcmp(id, "read", 4)) || (len == 7 && !memcmp(id, "sysread", 7)) || (len == 4 && !memcmp(id, "getc", 4)))
-        && !(nx->type == T_OP && (!strcmp(nx->op, "=>") || !strcmp(nx->op, "->") || !strcmp(nx->op, "::"))) && !is_declared(P, sym_sigil(P, '&', id, len))) {
+        && !(nx->type == T_OP && (!strcmp(nx->op, "=>") || !strcmp(nx->op, "->") || !strcmp(nx->op, "::"))) && (forced_core || !overrides_builtin(P, sym_sigil(P, '&', id, len), id, len))) {
         /* read(FH, $buf, LEN, OFFSET) is __read(FH, \$buf, LEN, OFFSET); getc(FH) is __getc(FH) */
         int is_getc = id[0] == 'g';
         advance(P);
@@ -3128,6 +3128,7 @@ static pp_node *parse_ident_term(pp_parser *P) {
         if (!is_getc) {
             expect_op(P, ",");
             pp_node *r = node(P, N_REF); r->a = parse_assign(P); r->line = line;
+            if (r->a && r->a->type == N_AELEM) note_argw(P, r->a);      /* read($fh, $_[1], $n): the caller's buffer */
             node_add(c, r);
             expect_op(P, ",");
             node_add(c, parse_assign(P));
@@ -3136,7 +3137,7 @@ static pp_node *parse_ident_term(pp_parser *P) {
         if (parens) expect_op(P, ")");
         return c;
     }
-    if (len == 4 && !memcmp(id, "pipe", 4) && (forced_core || !is_declared(P, sym_sigil(P, '&', id, len)))      /* (CORE::pipe inside a sub named pipe) */
+    if (len == 4 && !memcmp(id, "pipe", 4) && (forced_core || !overrides_builtin(P, sym_sigil(P, '&', id, len), id, len))      /* (CORE::pipe inside a sub named pipe) */
         && !(nx->type == T_OP && (!strcmp(nx->op, "=>") || !strcmp(nx->op, "->") || !strcmp(nx->op, "::")))) {
         /* pipe(READ, WRITE) is PicoPerl::__pipe(R, W): a handle name goes as "*Pkg::NAME", a
            variable as a reference to it (the handle is put there) */
@@ -3154,7 +3155,7 @@ static pp_node *parse_ident_term(pp_parser *P) {
         if (parens) expect_op(P, ")");
         return c;
     }
-    if (len == 7 && !memcmp(id, "opendir", 7) && !is_declared(P, sym_sigil(P, '&', id, len))) {
+    if (len == 7 && !memcmp(id, "opendir", 7) && (forced_core || !overrides_builtin(P, sym_sigil(P, '&', id, len), id, len))) {
         /* opendir(my $dh, $path) is $dh = __opendir($path) (the handle, or undef);
            opendir(DH, $path) is __opendir_named("*Pkg::DH", $path) */
         advance(P);
