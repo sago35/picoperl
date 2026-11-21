@@ -1422,9 +1422,12 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
         if (a->type == N_HELEM) {
             pp_val k = pp_eval(I, a->b, CTX_SCALAR, NULL);
             if (I->ctl) return pp_undef();
-            pp_str *ks = pp_to_str(k); pp_release(k);
+            pp_str *ks = pp_to_str(k);
             pp_obj *h = pp_get_hash_raw(I, a->a, 0);
-            if (h && h->tied == 1) e = tied_elem_call(I, h, "EXISTS", (pp_val){ .t = PP_STR, .u.s = ks }, NULL), ks = NULL;
+            if (h && h->tied == 1 && k.t == PP_REF) e = tied_elem_call(I, h, "EXISTS", pp_copy(k), NULL);      /* (a reference key goes as it is) */
+            else if (h && h->tied == 1) e = tied_elem_call(I, h, "EXISTS", (pp_val){ .t = PP_STR, .u.s = ks }, NULL), ks = NULL;
+            pp_release(k);
+            if (h && h->tied == 1) { }
             else if (h) e = pp_hash_find(h, ks->d, ks->len) != NULL;
             if (h) pp_obj_decref(h);
             if (ks) pp_str_decref(ks);
@@ -1452,10 +1455,13 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
         if (a->type == N_HELEM) {
             pp_val k = pp_eval(I, a->b, CTX_SCALAR, NULL);
             if (I->ctl) return pp_undef();
-            pp_str *ks = pp_to_str(k); pp_release(k);
+            pp_str *ks = pp_to_str(k);
             pp_obj *h = pp_get_hash_raw(I, a->a, 0);
             pp_val r = pp_undef();
-            if (h && h->tied == 1) tied_elem_call(I, h, "DELETE", (pp_val){ .t = PP_STR, .u.s = ks }, &r), ks = NULL;
+            if (h && h->tied == 1 && k.t == PP_REF) tied_elem_call(I, h, "DELETE", pp_copy(k), &r);
+            else if (h && h->tied == 1) tied_elem_call(I, h, "DELETE", (pp_val){ .t = PP_STR, .u.s = ks }, &r), ks = NULL;
+            pp_release(k);
+            if (h && h->tied == 1) { }
             else if (h) pp_hash_delete(h, ks->d, ks->len, &r);
             if (h) pp_obj_decref(h);
             if (ks) pp_str_decref(ks);
@@ -1497,6 +1503,22 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
         if (c->kind == PP_OHASH) {
             c->u.hash.it = 0;               /* like perl, keys/values reset the each() iterator */
             if (ctx != CTX_LIST || !out) { int cnt = c->u.hash.live; pp_obj_decref(c); return pp_int(cnt); }
+            pp_val *tobj = n->op == B_KEYS && c->tied == 1 ? pp_tie_find(c) : NULL;
+            if (tobj) {
+                /* keys of a tied hash: what FIRSTKEY / NEXTKEY give, as they are (Tie::RefHash
+                   hands out the references that were used as keys) */
+                pp_val o = pp_copy(*tobj);
+                pp_val k = pp_tie_call(I, o, "FIRSTKEY", NULL, CTX_SCALAR, NULL, 1);
+                while (!I->ctl && k.t != PP_UNDEF) {
+                    pp_list_push(&res, pp_copy(k));
+                    pp_list b = {0}; pp_list_push(&b, k);
+                    k = pp_tie_call(I, o, "NEXTKEY", &b, CTX_SCALAR, NULL, 1);
+                }
+                pp_release(k); pp_release(o);
+                pp_obj_decref(c);
+                if (I->ctl) { pp_list_free(&res); return pp_undef(); }
+                return ret_list(ctx, out, &res);
+            }
             for (int i = 0; i < c->u.hash.n; i++) if (c->u.hash.e[i].klen >= 0) {
                 if (n->op == B_KEYS) pp_list_push(&res, pp_strn(c->u.hash.e[i].key, c->u.hash.e[i].klen));
                 else pp_list_push(&res, pp_copy(c->u.hash.e[i].v));

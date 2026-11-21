@@ -653,7 +653,9 @@ perl との違い: 文字列を一度数として使っても、その変数は�
 **tie** (`tie` / `tied` / `untie`) はスカラー・配列・ハッシュ・ファイルハンドルに対応しています。
 tie した変数の読み書きは `FETCH` / `STORE` (ハッシュは `EXISTS` `DELETE` `CLEAR` `FIRSTKEY` `NEXTKEY`、
 配列は `FETCHSIZE`、ハンドルは `PRINT` `PRINTF` `READLINE` `CLOSE` `EOF` `BINMODE` `FILENO`) の呼び出しになります。
-tie していない変数の速度と RAM は変わりません (変数ごとのフラグを 1 バイト見るだけ)。perl との違い:
+tie していない変数の速度と RAM は変わりません (変数ごとのフラグを 1 バイト見るだけ)。
+tie したハッシュのメソッドには、参照をキーにしたとき参照のまま渡ります (`Tie::RefHash` が使えます)。`keys` も `FIRSTKEY` / `NEXTKEY` が
+返した値をそのまま返します (`each` とリストとしての展開では、キーは文字列になります)。perl との違い:
 `keys` やリストとしての展開など全体を読む操作は、その都度 `FIRSTKEY` / `NEXTKEY` / `FETCH` (配列は `FETCHSIZE` / `FETCH`) で
 中身を取り直してから行う。`push` `pop` `shift` `unshift` `splice` と全体への代入は `PUSH` などではなく `CLEAR` と `STORE` で書き戻す。
 `STORE` は代入の直後か、遅くとも文の終わりに呼ばれる。`local` した tie 変数、要素の tie (`tie $h{x}, ...`)、

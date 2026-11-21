@@ -1216,9 +1216,20 @@ static pp_str *eval_key(pp_interp *I, pp_node *n) {
     pp_val k = pp_eval(I, n, CTX_SCALAR, NULL);
     if (I->ctl) { pp_release(k); return NULL; }
     pp_str *s = pp_to_str(k);
+    if (pp_tie_count) {                              /* a tied hash gets a reference key as it is (Tie::RefHash) */
+        pp_release(I->tie_key);
+        I->tie_key = k.t == PP_REF ? pp_copy(k) : pp_undef();
+    }
     pp_release(k);
     return s;
 }
+/* the key eval_key() just made, for a tied hash: the reference it was, else the string (k is consumed) */
+static pp_val tie_key_val(pp_val kref, pp_str *k) {
+    if (kref.t != PP_REF) return (pp_val){ .t = PP_STR, .u.s = k };
+    pp_str_decref(k);
+    return kref;
+}
+#define TIE_KEY_TAKE(I, var) pp_val var = pp_undef(); if (pp_tie_count && (I)->tie_key.t == PP_REF) { var = (I)->tie_key; (I)->tie_key = pp_undef(); }
 
 /* Returns a pointer to a scalar slot, or NULL (with ctl set on error). */
 /* the slot of a reference-holding expression, or NULL when the expression cannot be assigned to
@@ -1265,6 +1276,7 @@ void pp_tie_flush(pp_interp *I) {
 static int tie_key_eq(pp_val a, pp_val b) {
     if (a.t != b.t) return 0;
     if (a.t == PP_INT) return a.u.i == b.u.i;
+    if (a.t == PP_REF) return a.u.o == b.u.o;
     return a.t == PP_STR && a.u.s->len == b.u.s->len && !memcmp(a.u.s->d, b.u.s->d, (size_t)a.u.s->len);
 }
 /* forget the newest owed STORE (the lvalue was looked at but not written) */
@@ -1414,10 +1426,12 @@ pp_val *pp_lvalue(pp_interp *I, pp_node *n) {
     case N_HELEM: {
         pp_str *k = eval_key(I, n->b);
         if (!k) return NULL;
+        TIE_KEY_TAKE(I, kref);
         pp_obj *h = pp_get_hash_raw(I, n->a, 1);
-        if (!h) { pp_str_decref(k); return NULL; }
+        if (!h) { pp_str_decref(k); pp_release(kref); return NULL; }
         hold(I, h); pp_obj_decref(h);
-        if (h->tied == 1) return tie_lv(I, h, (pp_val){ .t = PP_STR, .u.s = k }, 1);
+        if (h->tied == 1) return tie_lv(I, h, tie_key_val(kref, k), 1);
+        pp_release(kref);
         pp_val *slot = pp_hash_slot(h, k->d, k->len);
         pp_str_decref(k);
         return slot;
@@ -1593,7 +1607,7 @@ static void assign_list(pp_interp *I, pp_node *a, pp_list *src) {
                     for (int k = 0; k < idx.n; k++) {
                         pp_str *ks = pp_to_str(idx.v[k]);
                         pp_val nv = pos < src->n ? pp_copy(src->v[pos++]) : pp_undef();
-                        if (h->tied == 1) { ks->refcnt++; tie_store_elem(I, h, (pp_val){ .t = PP_STR, .u.s = ks }, nv); }
+                        if (h->tied == 1) { if (idx.v[k].t == PP_REF) tie_store_elem(I, h, pp_copy(idx.v[k]), nv); else { ks->refcnt++; tie_store_elem(I, h, (pp_val){ .t = PP_STR, .u.s = ks }, nv); } }
                         else pp_hash_set(h, ks->d, ks->len, nv);
                         pp_str_decref(ks);
                     }
@@ -3267,11 +3281,12 @@ static NOINLINE pp_val eval_elem(pp_interp *I, pp_node *n, int ctx, pp_list *out
     }
     pp_str *k = eval_key(I, n->b);
     if (!k) return pp_undef();
+    TIE_KEY_TAKE(I, kref);
     pp_obj *h = pp_get_hash_raw(I, n->a, 0);
-    if (!h) { pp_str_decref(k); return pp_undef(); }
+    if (!h) { pp_str_decref(k); pp_release(kref); return pp_undef(); }
     pp_val v;
-    if (h->tied == 1) { k->refcnt++; v = tie_fetch_elem(I, h, (pp_val){ .t = PP_STR, .u.s = k }); }
-    else v = pp_hash_get(h, k->d, k->len);
+    if (h->tied == 1) { k->refcnt++; v = tie_fetch_elem(I, h, tie_key_val(kref, k)); }
+    else { pp_release(kref); v = pp_hash_get(h, k->d, k->len); }
     pp_obj_decref(h); pp_str_decref(k);
     return scalar_or_push(ctx, out, v);
 }
@@ -4080,6 +4095,7 @@ void pp_free(pp_interp *I) {
     free(I->failed_ranges);
     for (int i = 0; i < I->nfailed_tmps; i++) { free(I->failed_tmps[i]->list); free(I->failed_tmps[i]); pp_stat_nodes--; }
     free(I->failed_tmps);
+    pp_release(I->tie_key);
     pp_arena_free(I->arena);
     for (int i = 0; i < I->nlazy; i++) { free(I->lazy[i].dst); free(I->lazy[i].src); free(I->lazy[i].prefix); }
     free(I->lazy);
