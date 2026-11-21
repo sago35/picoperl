@@ -285,13 +285,14 @@ static void resolve_var(pp_parser *P, pp_node *node, const char *name, int len) 
         }
     }
     node->flags &= ~PP_VAR_LEX;
-    if (strcmp(P->pkg, "main") != 0 && !strstr(node->sym->name, "::") && !is_special_var(node->sym->name[0], name, len)) {
-        /* a plain global is main's, except when this package already has a variable of that
-           name: one imported by `use Module qw($x %h)` (or set as $Pkg::x earlier) */
+    if (strcmp(P->pkg, "main") != 0 && !strstr(node->sym->name, "::") && !is_special_var(node->sym->name[0], name, len)
+        && !ours_has(P, node->sym)) {
+        /* a plain global is the package's own, as in perl ($VERSION, @ISA, @EXPORT written
+           without `our`). One that main declared with `our` further up in the file stays main's:
+           that name is visible until its scope ends, whatever package comes after. */
         char buf[256];
         int n = pp_snprintf(buf, sizeof buf, "%c%s::%.*s", node->sym->name[0], P->pkg, len, name);
-        pp_sym *q = n < (int)sizeof buf ? pp_sym_find(P->I, buf, n) : NULL;
-        if (q && q->gcell) node->sym = q;
+        if (n < (int)sizeof buf) node->sym = pp_intern(P->I, buf, n);
     }
     pscope *top = scope_top(P);
     if (top && top->strict_vars && !is_special_var(node->sym->name[0], name, len) && !ours_has(P, node->sym) && !node->sym->gcell)
