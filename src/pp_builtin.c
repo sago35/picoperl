@@ -1338,6 +1338,7 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
             pp_val *set = code->tied ? pp_tie_find(code) : NULL;
             if (set) r = pp_copy(*set);
             else if (code->u.code.body && code->u.code.body->b && code->u.code.body->b->type == N_CONST) r = pp_copy(code->u.code.body->b->val);
+            else if (code->u.code.is_const) r = pp_strn("", 0);      /* use constant NAME => ...: a sub with the prototype () */
         }
         pp_release(v);
         return ret(ctx, out, r);
