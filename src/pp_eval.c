@@ -123,6 +123,7 @@ void pp_emit_warning(pp_interp *I, const char *msg, int len) {
             return;
         }
     }
+    if (I->std_redir && pp_std_write(I, 2, msg, len)) return;      /* STDERR was opened to something else */
     pp_host_write(2, msg, len);
 }
 

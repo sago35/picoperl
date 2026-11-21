@@ -321,6 +321,11 @@ perl との違い: グロブの値そのもの (`my $g = *name;`) は文字列 `
 **`select(FH)`** で、ハンドルを書かない `print` / `printf` / `say` の出力先を切り替えられます (tie したハンドルも可)。
 戻り値は前の出力先で、`my $old = select($fh); ...; select($old);` の形で戻せます。4 引数の `select` (待ち合わせ) と `$|` は何もしません。
 
+**`open(STDOUT, ...)` / `open(STDERR, ...)`** で、標準出力・標準エラーをファイルやメモリ上のファイルに開き直せます
+(`warn` の出力も STDERR の開き直し先に出ます)。`open(my $save, ">&", \*STDOUT)` で保存しておき、`open(STDOUT, ">&", $save)` で戻す形と、
+`local *STDOUT; open(STDOUT, ">", \$buf)` の形、`open(STDERR, ">&STDOUT")` に対応しています。本物の複製 (dup) ではなく、
+保存したものは「元の出力先」を指す印です。
+
 **`pipe(READ, WRITE)`** は、メモリ上のバッファを共有する 2 つのハンドルを作ります。WRITE に書いたものを READ から読めます
 (`pipe(my $r, my $w)`、`pipe(R, W)`、`CORE::pipe`、`FileHandle::pipe`)。プロセスが無いので読む側が待つことはなく、
 空のパイプは終わり (EOF) として読めます。`fork` は無いので、子プロセスとのやり取りには使えません。

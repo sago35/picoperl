@@ -660,6 +660,12 @@ static pp_val do_open(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     int named = hn->type == N_CALL || hn->type == N_CONST || hn->type == N_GLOB || hn->type == N_REF || hn->type == N_GLOBSLOT;
     pp_obj *glob = NULL;
     pp_val *slot = NULL;
+    int std = 0;                        /* open(STDOUT, ...) / open(STDERR, ...): 1 / 2 */
+    if (hn->type == N_FILEHANDLE) {
+        std = hn->op == 2 ? 2 : 1;
+        glob = pp_glob_obj(I, pp_glob_named(I, std == 2 ? "STDERR" : "STDOUT"));
+        I->std_redir |= (uint8_t)std;
+    } else
     if (named) {
         pp_val hv = pp_eval(I, hn, CTX_SCALAR, NULL);
         if (I->ctl) { pp_release(hv); return pp_undef(); }
@@ -721,6 +727,23 @@ static pp_val do_open(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
             else if (fd >= 0) nv = pp_ref(pp_glob_obj(I, pp_glob_named(I, fd == 0 ? "STDIN" : fd == 1 ? "STDOUT" : "STDERR")));
             pp_release(target); pp_str_decref(ms); pp_list_free(&args);
             if (nv.t == PP_UNDEF) { set_errno_var(I, "Bad file descriptor"); return ret(ctx, out, pp_undef()); }
+            if (glob && std) {
+                /* STDERR to where STDOUT goes (">&STDOUT") and the other way round; a copy of the
+                   handle itself (saved earlier with open($save, ">&", \*STDOUT)) puts it back */
+                int same = nv.t == PP_REF && nv.u.o == glob;
+                if (file && file == glob->u.glob.io) same = 1;
+                pp_obj *old = glob->u.glob.io;
+                glob->u.glob.io = NULL;
+                I->std_redir &= (uint8_t)~(std == 2 ? 4 : 8);
+                if (!same) {
+                    if (file) { file->refcnt++; glob->u.glob.io = file; }
+                    else if (fd == 1 && std == 2) I->std_redir |= 4;
+                    else if (fd == 2 && std == 1) I->std_redir |= 8;
+                }
+                if (old) pp_obj_decref(old);
+                pp_release(nv);
+                return ret(ctx, out, pp_int(1));
+            }
             if (glob) {
                 if (file) { file->refcnt++; if (glob->u.glob.io) pp_obj_decref(glob->u.glob.io); glob->u.glob.io = file; }
                 pp_release(nv);
@@ -826,6 +849,23 @@ static pp_val do_open(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     return ret(ctx, out, fp ? pp_int(1) : pp_undef());
 }
 
+/* open(STDOUT, ...) / open(STDERR, ...) was called (I->std_redir): where what is written to fd
+   goes now. The file (borrowed), or NULL and the real file number in *rfd. */
+static pp_obj *std_target(pp_interp *I, int fd, int *rfd) {
+    pp_obj *g = pp_glob_obj(I, pp_glob_named(I, fd == 2 ? "STDERR" : "STDOUT"));
+    *rfd = fd;
+    if (g->u.glob.io) return g->u.glob.io;
+    if (fd == 2 && (I->std_redir & 4)) return std_target(I, 1, rfd);
+    if (fd == 1 && (I->std_redir & 8)) *rfd = 2;
+    return NULL;
+}
+int pp_std_write(pp_interp *I, int fd, const char *buf, int len) {
+    int rfd;
+    pp_obj *f = std_target(I, fd, &rfd);
+    if (f) { if (f->u.file.fp) f_write(f, buf, len); }
+    else pp_host_write(rfd, buf, len);
+    return 1;
+}
 static pp_val do_print(pp_interp *I, pp_node *n, int id) {
     int fd = 1;
     pp_obj *fh = NULL;
@@ -860,6 +900,10 @@ static pp_val do_print(pp_interp *I, pp_node *n, int id) {
             pp_release(f);
             fd = hfd == 2 ? 2 : 1;
         }
+    }
+    if (!fh && I->std_redir) {                       /* STDOUT / STDERR opened to a file, or to each other */
+        pp_obj *t = std_target(I, fd, &fd);
+        if (t) { if (!t->u.file.fp) return pp_strn("", 0); fh = t; pp_obj_incref(fh); }
     }
     pp_list args = {0};
     if (n->n == 0 && id != B_PRINTF) pp_list_push(&args, pp_copy(I->g_underscore->u.scalar));
@@ -1593,6 +1637,10 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
         { int done; pp_val r = tied_handle_call(I, hv, "CLOSE", NULL, CTX_SCALAR, NULL, &done); if (done) return I->ctl ? r : ret(ctx, out, r); }
         int hfd;
         pp_obj *f = handle_of(I, hv, &hfd);
+        if (!f && (hfd == 1 || hfd == 2) && I->std_redir) {      /* close(STDERR) after open(STDERR, ">", $file): that file */
+            pp_obj *g = pp_glob_obj(I, pp_glob_named(I, hfd == 2 ? "STDERR" : "STDOUT"));
+            f = g->u.glob.io;
+        }
         if (!f && hfd >= 0) { pp_release(hv); return ret(ctx, out, pp_int(1)); }   /* close(STDOUT): stays open here */
         if (!f) { pp_release(hv); return pp_die(I, "close: not a filehandle (expected a handle from open)"); }
         int r = f_close(f);

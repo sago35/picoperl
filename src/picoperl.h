@@ -348,6 +348,7 @@ struct pp_interp {
     unsigned pos_tick;
     pp_re_ent re_cache[4];       /* compiled dynamic patterns */
     int      re_next;
+    uint8_t  std_redir;          /* open(STDOUT / STDERR, ...) was called: 1 STDOUT, 2 STDERR may have a file; 4 STDERR goes to fd 1, 8 STDOUT to fd 2 */
     unsigned compat_warn;        /* once-only "picoperl behaves differently here" notes (bit 1 utf8, 2 map/grep, 4 foreach) */
     /* deferred events (perl "safe signals" style): the host pushes from its poll
      * (never from an ISR), handlers run between statements */
