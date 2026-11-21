@@ -227,6 +227,28 @@ static pp_str *symname_str(pp_val v) {
     return pp_to_str(v);
 }
 
+/* undef *name: the scalar, the array, the hash and the sub of that name are gone (the file
+   handle too) */
+void pp_glob_undef(pp_interp *I, pp_val v) {
+    if (!is_symname(v)) return;
+    pp_str *s = symname_str(v);
+    pp_sym *sym = named_sym(I, '$', NULL, s->d);
+    if (sym->gcell && sym->gcell->kind == PP_OSCALAR) { pp_release(sym->gcell->u.scalar); sym->gcell->u.scalar = pp_undef(); }
+    sym = named_sym(I, '@', NULL, s->d);
+    if (sym->gcell && sym->gcell->kind == PP_OARRAY) pp_array_clear(sym->gcell);
+    sym = named_sym(I, '%', NULL, s->d);
+    if (sym->gcell && sym->gcell->kind == PP_OHASH) pp_hash_clear(sym->gcell);
+    sym = named_sym(I, '&', NULL, s->d);
+    if (pp_resolve_sub(I, sym) || sym->sub) {
+        pp_obj *c = pp_global(I, sym);
+        pp_release(c->u.scalar); c->u.scalar = pp_undef();
+        sym->sub = NULL;
+    }
+    sym = named_sym(I, '*', NULL, s->d);
+    if (sym->gcell && sym->gcell->kind == PP_OGLOB && sym->gcell->u.glob.io) { pp_obj_decref(sym->gcell->u.glob.io); sym->gcell->u.glob.io = NULL; }
+    pp_str_decref(s);
+}
+
 pp_sym *pp_symref(pp_interp *I, pp_node *n, pp_val v, char sigil, int strict) {
     pp_str *s = symname_str(v);
     pp_sym *sym = NULL;

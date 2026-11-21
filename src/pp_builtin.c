@@ -1500,6 +1500,12 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
         if (a->type == N_VAR && a->sym->name[0] == '@') { pp_obj *c = pp_get_array(I, a, 0, NULL); if (c) { pp_array_clear(c); pp_obj_decref(c); } }
         else if (a->type == N_VAR && a->sym->name[0] == '%') { pp_obj *c = pp_get_hash(I, a, 0, NULL); if (c) { pp_hash_clear(c); pp_obj_decref(c); } }
         else if (a->type == N_CALL) { /* undef &foo: ignore */ }
+        else if (a->type == N_GLOB) {                /* undef *name: every slot of the name */
+            pp_val g = pp_eval(I, a, CTX_SCALAR, NULL);
+            if (I->ctl) { pp_release(g); return pp_undef(); }
+            pp_glob_undef(I, g);
+            pp_release(g);
+        }
         else { pp_val *slot = pp_lvalue(I, a); if (slot) { pp_release(*slot); *slot = pp_undef(); } }
         return ret(ctx, out, pp_undef());
     }
