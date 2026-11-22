@@ -1,4 +1,4 @@
-# panel25 LT デモ 番外編: 10x10 の LED に、文字を緑で右から左へ流す。
+# panel25 の例 番外編: 10x10 の LED に、文字を緑で右から左へ流す。
 # (プレイグラウンド wasm/index.html の「panel25 (文字スクロール)」と同じ内容)
 use strict;
 use Gfx;

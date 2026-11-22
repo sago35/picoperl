@@ -1,4 +1,4 @@
-# panel25 LT デモ 段階 1: sleep で L チカ。
+# panel25 の例 段階 1: sleep で L チカ。
 use v5.40;
 use Panel25;
 

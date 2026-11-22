@@ -1,4 +1,4 @@
-# panel25 LT デモ 番外編: 10x10 の LED に、斜めに流れる虹を出す。
+# panel25 の例 番外編: 10x10 の LED に、斜めに流れる虹を出す。
 # (プレイグラウンド wasm/index.html の「panel25 (10x10 LED)」と同じ内容)
 use strict;
 use Ws2812;
