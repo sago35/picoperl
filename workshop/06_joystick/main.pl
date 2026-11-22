@@ -8,6 +8,7 @@
 use strict;
 use Adc;
 use Gpio;
+use Time::HiRes qw(sleep);
 
 my $ax  = Adc->new(29);
 my $ay  = Adc->new(28);

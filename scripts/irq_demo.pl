@@ -8,7 +8,7 @@ use strict;
 use warnings;
 use Gpio;
 use Encoder;
-use Time::HiRes qw(time);
+use Time::HiRes qw(time sleep);
 use Board;
 
 print "picoperl irq demo, heap free ", Board::heap_free() // "?", "\n";

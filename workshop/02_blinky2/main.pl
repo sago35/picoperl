@@ -6,6 +6,7 @@
 #   0xFFFFFFFF white, 0xFF0000FF green, 0x00FF00FF red, 0x0000FFFF blue
 use strict;
 use Ws2812;
+use Time::HiRes qw(sleep);
 
 my $ws = Ws2812->new(1);
 

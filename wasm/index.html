@@ -252,6 +252,7 @@ sub hue {
 
 <script type="text/x-perl" id="sample-panel25 (L チカ)" data-env='{"PICOPERL_SIM_QUIET":"1"}'>use strict;
 use Panel25;      # put_color('green') で 100 個すべてを 1 色に (lib/Panel25.pm)
+use Time::HiRes qw(sleep);    # 小数の秒の sleep (本物の perl と同じ)
 
 # 色名: red green blue yellow cyan magenta white black
 while (1) {
@@ -340,6 +341,7 @@ while (1) {
 <script type="text/x-perl" id="sample-割り込みコールバック">use strict;
 use Gpio;
 use Encoder;
+use Time::HiRes qw(sleep);
 
 # 下の「入力」パネルのボタンとホイールで操作。コールバックは perl のシグナルと
 # 同じく「文の切れ目」で呼ばれます (割り込みコンテキストでは走りません)

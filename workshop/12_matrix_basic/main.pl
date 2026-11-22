@@ -8,7 +8,7 @@
 # (PicoPerl::Keyboard and Matrix::scan do this scan in C; this is the manual version.)
 use strict;
 use Gpio;
-use Time::HiRes qw(usleep);
+use Time::HiRes qw(usleep sleep);
 
 my @col_pins = map { Gpio->new($_, 'output') } (5, 6, 7, 8);
 my @row_pins = map { Gpio->new($_, 'input_pulldown') } (9, 10, 11);

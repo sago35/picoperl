@@ -10,7 +10,7 @@ use strict;
 use Ssd1306;
 use Encoder;
 use Tinyfont;
-use Time::HiRes qw(usleep);
+use Time::HiRes qw(usleep sleep);
 
 my $alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 my $alphabet_width = Tinyfont::LineWidth(Tinyfont::GOPHERS_32PT, $alphabet);   # 598 in Go

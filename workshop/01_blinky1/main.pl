@@ -5,6 +5,7 @@
 # pl:  my $ws = Ws2812->new(16);         $ws->put_color($white); sleep 0.5;
 use strict;
 use Ws2812;
+use Time::HiRes qw(sleep);
 
 my $white = { R => 0x20, G => 0x20, B => 0x20, A => 0x00 };
 my $black = { R => 0x00, G => 0x00, B => 0x00, A => 0x00 };

@@ -13,6 +13,7 @@
 # pl:  my $speaker = Tone->new($bzr_pin);   $speaker->set_note(Tone::C5);
 use strict;
 use Tone;
+use Time::HiRes qw(sleep);
 
 my $bzr_pin = 14;
 my $speaker = Tone->new($bzr_pin);

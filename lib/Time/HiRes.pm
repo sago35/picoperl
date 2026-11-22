@@ -11,6 +11,6 @@ our @EXPORT_OK = qw(usleep sleep time);
 
 sub usleep { my $us = shift; return $us >= 1000 ? Time::HiRes::_sleep_ms(int($us / 1000)) + Time::HiRes::_usleep($us % 1000) : Time::HiRes::_usleep($us) }
 sub sleep  { my $s = shift; return Time::HiRes::_sleep_ms(int($s * 1000)) }
-sub time   { return Time::HiRes::_time_ms() / 1000 }
+sub time () { return Time::HiRes::_time_ms() / 1000 }
 
 1;

@@ -6,6 +6,7 @@
 use strict;
 use Ssd1306;
 use Tinydraw;
+use Time::HiRes qw(sleep);
 
 my $display = Ssd1306->new(i2c => 0, sda => 12, scl => 13, address => 0x3C, width => 128, height => 64);
 $display->clear_display;

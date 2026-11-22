@@ -3,6 +3,7 @@
 # どれも含まない行は die し、catch でエラーを表示して赤く 2 回フラッシュする。
 use v5.40;
 use Ws2812;
+use Time::HiRes qw(sleep);
 
 my $ws = Ws2812->new(1);
 

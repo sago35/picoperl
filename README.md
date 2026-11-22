@@ -200,6 +200,7 @@ GPIO とエンコーダには perl の "safe signals" と同じ遅延ディス�
 普通に伝播します)。タイマは perl 標準の `alarm` + `$SIG{ALRM}` です:
 
 ```perl
+use Time::HiRes qw(sleep);     # 小数の秒の sleep
 my $btn = Gpio->new(2, 'input_pullup', on_falling => sub { print "pressed\n" });
 my $enc = Encoder->new(3, 4, on_turn => sub { my ($clicks) = @_; ... });
 $SIG{ALRM} = sub { ... };  alarm 5;

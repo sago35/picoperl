@@ -1,0 +1,16 @@
+# Time::HiRes: time の空のプロトタイプ (time - $t が引き算として読まれる) と、小数の秒の sleep
+use strict;
+use warnings;
+use Time::HiRes qw(time sleep);
+
+print defined(prototype(\&Time::HiRes::time)) ? "time proto '" . prototype(\&Time::HiRes::time) . "'\n" : "time proto undef\n";
+my $t = time;
+sleep 0.2;
+sleep(0.05);
+my $d = time - $t;
+print $d >= 0.2 && $d < 2 ? "slept ok\n" : "slept NG: $d\n";
+print time - 1 < time ? "minus ok\n" : "minus NG\n";
+my @a = (time, 1, 2);
+print "list: ", scalar(@a), "\n";
+my $s = time + 0;
+print $s > 0 ? "plus ok\n" : "plus NG\n";
