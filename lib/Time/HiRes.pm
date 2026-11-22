@@ -4,7 +4,7 @@ package Time::HiRes;
 #   usleep(100_000);   # microseconds (USB keeps running)
 #   sleep(0.5);        # seconds, fractional
 #   time();            # seconds since boot as a float
-# The builtin `sleep` also accepts fractional seconds in picoperl.
+# The builtin `sleep` truncates to whole seconds, as in perl.
 use strict;
 use Exporter 'import';
 our @EXPORT_OK = qw(usleep sleep time);

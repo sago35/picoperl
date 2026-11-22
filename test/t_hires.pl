@@ -14,3 +14,10 @@ my @a = (time, 1, 2);
 print "list: ", scalar(@a), "\n";
 my $s = time + 0;
 print $s > 0 ? "plus ok\n" : "plus NG\n";
+
+# 組み込みの sleep は perl と同じく整数の秒に切り捨てる
+my $t0 = Time::HiRes::time();
+my $r = CORE::sleep(0.9);
+my $e = Time::HiRes::time() - $t0;
+print "core sleep 0.9: returned $r, ", $e < 0.5 ? "no wait\n" : "waited $e\n";
+print "core sleep 0: ", CORE::sleep(0), "\n";

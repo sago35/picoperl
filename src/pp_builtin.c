@@ -1605,9 +1605,11 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     case B_SLEEP: {
         pp_val v = unary_arg(I, n);
         if (I->ctl) return pp_undef();
-        double s = pp_to_num(v); pp_release(v);
+        /* perl と同じく整数の秒に切り捨てる (小数の秒は Time::HiRes の sleep) */
+        int64_t s = pp_to_int(v); pp_release(v);
+        if (s < 0) s = 0;
         pp_host_sleep_ms((uint32_t)(s * 1000));
-        return ret(ctx, out, pp_int((int64_t)s));
+        return ret(ctx, out, pp_int(s));
     }
     case B_ALARM: {
         pp_val v = unary_arg(I, n);

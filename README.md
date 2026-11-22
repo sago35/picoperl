@@ -181,7 +181,7 @@ EOF です。
 | `Pwm` | `my $p = Pwm->new($pin, frequency => 1000, duty => 0.5)`; `$p->frequency($hz)` (実際の周波数を返す), `$p->duty(0..1)`, `$p->stop`, `$p->top`。GPIO n と n+16 は同じスライス、隣り合う 2 ピンは周期を共有 |
 | `Tone` | `my $s = Tone->new($pin)`; `$s->set_note(Tone::C5)` (MIDI ノート番号、`Tone::A0`〜`Tone::G9`、`Tone::CS4` = C#4), `$s->set_frequency($hz)`, `$s->set_period($ns)`, `$s->stop`; `Tone::frequency($note)`, `Tone::note("CS4")` |
 | `Matrix` | `Matrix::scan(\@drive, \@read, $active_high, $settle_us)` → 0/1 の配列リファレンス (C 実装、`PicoPerl::Keyboard` が使用) |
-| `Time::HiRes` | `use Time::HiRes qw(usleep sleep time)`: `usleep($us)`, `sleep(0.5)`, `time()` (起動からの秒、小数)。組み込みの `sleep` も小数秒を受け付ける |
+| `Time::HiRes` | `use Time::HiRes qw(usleep sleep time)`: `usleep($us)`, `sleep(0.5)`, `time()` (起動からの秒、小数)。組み込みの `sleep` は perl と同じく整数の秒に切り捨てる |
 | `Usb` | `Usb::mounted()`, `Usb::suspended()`, `Usb::remote_wakeup()`, `Usb::cdc_connected()` |
 | `Board` | `Board::led($on)` (LED の無いボードでは何もしない), `Board::reboot_bootsel()`, `Board::reboot()`, `Board::heap_free()`, 定数 `Board::NAME`, `Board::LED_PIN` |
 | `Fs` | `Fs::read($path)`, `Fs::write($path, $data)`, `Fs::mounted()`。行単位なら組み込みの `open` が使える (下記) |
