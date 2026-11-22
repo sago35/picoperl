@@ -1,6 +1,7 @@
 # panel25 の例 段階 3: 色が見つからない行は die し、try/catch で受けて赤く 2 回フラッシュ。
 use v5.40;
 use Panel25;
+use Time::HiRes qw(sleep);
 
 while (<STDIN>) {
     try {
