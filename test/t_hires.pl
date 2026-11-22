@@ -21,3 +21,20 @@ my $r = CORE::sleep(0.9);
 my $e = Time::HiRes::time() - $t0;
 print "core sleep 0.9: returned $r, ", $e < 0.5 ? "no wait\n" : "waited $e\n";
 print "core sleep 0: ", CORE::sleep(0), "\n";
+
+# 引数なしの sleep は alarm などのイベントが来るまで待ち、待った秒数を返す
+$SIG{ALRM} = sub { print "alarm\n" };
+alarm 1;
+my $w = CORE::sleep();
+print "woke after $w\n";
+alarm 1;
+my $w2 = CORE::sleep(3);
+print "sleep 3 woke after $w2\n";
+print "sleep 1: ", CORE::sleep(1), "\n";
+
+# Time::HiRes の sleep は待った秒数を小数で返す。引数なしは同じく alarm まで待つ
+my $h = sleep(0.3);
+print "hires sleep 0.3: ", ($h >= 0.29 && $h < 1 ? "ok" : "NG $h"), "\n";
+alarm 1;
+my $h2 = sleep();
+print "hires sleep(): ", ($h2 >= 0.9 && $h2 < 2 ? "ok" : "NG $h2"), "\n";

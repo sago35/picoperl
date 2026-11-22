@@ -1603,13 +1603,21 @@ pp_val pp_builtin(pp_interp *I, pp_node *n, int ctx, pp_list *out) {
     }
     case B_TIME: return ret(ctx, out, pp_int(pp_host_time()));
     case B_SLEEP: {
-        pp_val v = unary_arg(I, n);
+        /* perl と同じく整数の秒に切り捨てる (小数の秒は Time::HiRes の sleep)。引数なしは
+           イベント (コールバック、alarm) が来るか終了・再読み込みを求められるまで待ち続ける。
+           戻り値は実際に待った秒数 */
+        uint32_t t0 = pp_host_millis();
+        if (n->n == 0) {
+            while (!I->ctl && !pp_events_pending(I)) pp_host_sleep_ms(1000);
+        } else {
+            pp_val v = pp_eval(I, n->list[0], CTX_SCALAR, NULL);
+            if (I->ctl) { pp_release(v); return pp_undef(); }
+            int64_t s = pp_to_int(v); pp_release(v);
+            if (s < 0) s = 0;
+            pp_host_sleep_ms((uint32_t)(s * 1000));
+        }
         if (I->ctl) return pp_undef();
-        /* perl と同じく整数の秒に切り捨てる (小数の秒は Time::HiRes の sleep) */
-        int64_t s = pp_to_int(v); pp_release(v);
-        if (s < 0) s = 0;
-        pp_host_sleep_ms((uint32_t)(s * 1000));
-        return ret(ctx, out, pp_int(s));
+        return ret(ctx, out, pp_int((int64_t)((pp_host_millis() - t0 + 500) / 1000)));
     }
     case B_ALARM: {
         pp_val v = unary_arg(I, n);

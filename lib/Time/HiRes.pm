@@ -10,7 +10,7 @@ use Exporter 'import';
 our @EXPORT_OK = qw(usleep sleep time);
 
 sub usleep { my $us = shift; return $us >= 1000 ? Time::HiRes::_sleep_ms(int($us / 1000)) + Time::HiRes::_usleep($us % 1000) : Time::HiRes::_usleep($us) }
-sub sleep  { my $s = shift; return Time::HiRes::_sleep_ms(int($s * 1000)) }
+sub sleep  { return CORE::sleep() unless @_; my $t0 = Time::HiRes::_time_ms(); Time::HiRes::_sleep_ms(int($_[0] * 1000)); return (Time::HiRes::_time_ms() - $t0) / 1000 }
 sub time () { return Time::HiRes::_time_ms() / 1000 }
 
 1;
