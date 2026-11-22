@@ -42,3 +42,9 @@ gophers ãã©ã³ãã¯ CC BY-NC 4.0 (å¶å©å©ç¨ä�
 | `17_oled_japanese_font` | 東雲フォントで「こんにちは世界」を表示 | `Tinyfont::SHNMK12` (12px、かな + JIS 漢字) |
 | `18_midi` | USB MIDI キーボード (12 キー + コード + オクターブ + ピッチベンド) | `Midi->new`, `note_on`, `pitch_bend`, `control_change` || `20_rotary_gopher` | エンコーダで gophers フォントのアルファベットをスクロール | `Encoder`, `Tinyfont::LineWidth`, `clear_buffer` |
 | `22_buzzer` | 圧電ブザー (EX01 = GPIO14) でドレミファソラシド | `Tone->new(14)`, `set_note(Tone::C5)` |
+
+## ライセンス
+
+この `workshop/` の例は、picoperl の他のファイルと同じく MIT ライセンスです ([LICENSE](../LICENSE))。
+gophers フォントは CC BY-NC 4.0 (営利利用不可) なので、それを使う例を `GOPHERS=1` でビルドした uf2 は
+営利目的には使えません ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md))。

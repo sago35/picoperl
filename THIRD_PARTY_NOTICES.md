@@ -18,6 +18,9 @@ Perl 5 と同じ条件 (Artistic License または GPL) に従い、ここに書
 | `src/fonts/shnmk12.go` | 東雲フォント 12px (The Electronic Font Open Laboratory) を tinyfont の形式にしたもの | パブリックドメイン相当。`src/fonts/shnm-LICENSE` |
 | `src/fonts/gophers32pt.go`, `src/fonts/gophers58pt.go` | tinyfont の gophers フォント (作者 Jaana B Dogan) | **CC BY-NC 4.0 (営利利用不可)**。`src/fonts/gophers-LICENSE.txt` |
 
+`workshop/` の例は、[tinygo-keeb/workshop](https://github.com/tinygo-keeb/workshop) の Go の例を Perl に移植したものです。
+picoperl の他のファイルと同じく MIT ライセンス ([LICENSE](LICENSE)) で公開します。
+
 `src/pp_fonts.c` は、上のフォントを `tools/gfxfont.pl` で C の表にしたもので、各フォントのデータは
 元のライセンスに従います。フォントの変換には tinyfont (tinygo-org/tinyfont、BSD-3-Clause) の形式と
 ツールの出力を使っています。
