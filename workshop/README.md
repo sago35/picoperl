@@ -13,8 +13,13 @@ make uf2 SCRIPT=workshop/01_blinky1/main.pl NAME=01_blinky1   # -> dist/picoperl
 (保存するとリロードされます。起動ごとにドライブは初期化されます):
 
 ```sh
-make uf2 SCRIPT=workshop/20_rotary_gopher/main.pl NAME=20_rotary_gopher WORKSHOP=1
+make uf2 SCRIPT=workshop/20_rotary_gopher/main.pl NAME=20_rotary_gopher WORKSHOP=1 GOPHERS=1
 ```
+
+gophers ãã©ã³ãã¯ CC BY-NC 4.0 (å¶å©å©ç¨ä¸å¯) ã®ãããæ¢å®ã®ãã«ãã«ã¯å¥ã£ã¦ãã¾ããã
+`09_oled_tinyfont`ã`10_oled_rotated`ã`11_oled_animation`ã`16_oled_inverted_hw`ã`17_oled_japanese_font`ã
+`20_rotary_gopher` ã¯ gophers ãã©ã³ããä½¿ãã®ã§ã`GOPHERS=1` ãä»ãã¦ãã«ããã uf2 ã§åããã¾ã
+(ä»ããã«ãã«ãããã¨ããã©ã³ããä½¿ãã¨ããã§ die ãã¾ã)ã
 
 | 例 | 内容 | 使う API |
 |---|---|---|

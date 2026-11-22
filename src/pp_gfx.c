@@ -245,13 +245,20 @@ NATIVE(n_fill_circle) { UNUSED; pp_gfx *g = gfx_arg(I, a); if (g) pp_gfx_fill_ci
 NATIVE(n_triangle) { UNUSED; pp_gfx *g = gfx_arg(I, a); if (g) pp_gfx_triangle(g, ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6), a->n > 7 ? ARG(7) : 1); return pp_undef(); }
 NATIVE(n_fill_triangle) { UNUSED; pp_gfx *g = gfx_arg(I, a); if (g) pp_gfx_fill_triangle(g, ARG(1), ARG(2), ARG(3), ARG(4), ARG(5), ARG(6), a->n > 7 ? ARG(7) : 1); return pp_undef(); }
 /* Gfx::_text($h, $font, $x, $y, $string, $on, $scale) -> advance in pixels */
+/* 知らないフォント名の die。gophers はライセンスの都合で既定のビルドに入れていないので、その旨を伝える */
+static pp_val font_error(pp_interp *I, const char *name) {
+    if (strncmp(name, "gophers", 7) == 0)
+        return pp_die(I, "Gfx: font '%s' is not in this build (the gophers fonts are CC BY-NC 4.0; build with PICOPERL_FONT_GOPHERS / make uf2 GOPHERS=1)", name);
+    return pp_die(I, "Gfx: unknown font '%s'", name);
+}
+
 NATIVE(n_text) {
     UNUSED;
     pp_gfx *g = gfx_arg(I, a); if (!g) return pp_undef();
     pp_str *t1, *t2;
     const char *fname = str_arg(a, 1, &t1);
     const pp_font *f = pp_gfx_font(fname);
-    if (!f) { pp_val e = pp_die(I, "Gfx: unknown font '%s'", fname); str_done(t1); return e; }
+    if (!f) { pp_val e = font_error(I, fname); str_done(t1); return e; }
     const char *s = str_arg(a, 4, &t2);
     int adv = pp_gfx_text(g, f, ARG(2), ARG(3), s, a->n > 5 ? ARG(5) : 1, a->n > 6 ? ARG(6) : 1);
     str_done(t1); str_done(t2);
@@ -263,7 +270,7 @@ NATIVE(n_text_width) {
     pp_str *t1, *t2;
     const char *fname = str_arg(a, 0, &t1);
     const pp_font *f = pp_gfx_font(fname);
-    if (!f) { pp_val e = pp_die(I, "Gfx: unknown font '%s'", fname); str_done(t1); return e; }
+    if (!f) { pp_val e = font_error(I, fname); str_done(t1); return e; }
     const char *s = str_arg(a, 1, &t2);
     int w = pp_gfx_text_width(f, s, a->n > 2 ? ARG(2) : 1);
     str_done(t1); str_done(t2);

@@ -294,6 +294,7 @@ static const pp_glyph gl_freemono_bold_9pt[] = {
     {   995,   9,   4,  11,    1,   -6 },
 };
 
+#ifdef PICOPERL_FONT_GOPHERS
 static const uint8_t bm_gophers_32pt[] = {
     0x00, 0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81,
     0x81, 0x81, 0x81, 0x81, 0x81, 0xFF, 0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81,
@@ -562,7 +563,9 @@ static const pp_glyph gl_gophers_32pt[] = {
     {  2668,   8,  21,  13,    1,  -21 },
     {  2689,   8,  21,  13,    1,  -21 },
 };
+#endif
 
+#ifdef PICOPERL_FONT_GOPHERS
 static const uint8_t bm_gophers_58pt[] = {
     0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x1E, 0x00, 0x3C, 0x00, 0x78, 0x00, 0xF0, 0x01, 0xE0, 0x03,
     0xC0, 0x07, 0x80, 0x0F, 0x00, 0x1E, 0x00, 0x3C, 0x00, 0x78, 0x00, 0xF0, 0x01, 0xE0, 0x03, 0xC0,
@@ -1236,6 +1239,7 @@ static const pp_glyph gl_gophers_58pt[] = {
     {  9050,  15,  39,  22,    2,  -39 },
     {  9124,  15,  39,  22,    2,  -39 },
 };
+#endif
 
 static const uint8_t map_shnmk12[] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x0E, 0x00, 0x00, 0x02, 0x00,
@@ -14013,8 +14017,12 @@ static const uint8_t dt_shnmk12[] = {
 const pp_font pp_fonts[] = {
     { "classic", bm_classic, gl_classic, 32, 126, 8, NULL, NULL, 0 },
     { "freemono_bold_9pt", bm_freemono_bold_9pt, gl_freemono_bold_9pt, 32, 126, 18, NULL, NULL, 0 },
+#ifdef PICOPERL_FONT_GOPHERS
     { "gophers_32pt", bm_gophers_32pt, gl_gophers_32pt, 32, 125, 28, NULL, NULL, 0 },
+#endif
+#ifdef PICOPERL_FONT_GOPHERS
     { "gophers_58pt", bm_gophers_58pt, gl_gophers_58pt, 32, 125, 51, NULL, NULL, 0 },
+#endif
     { "shnmk12", NULL, NULL, 0, 0, 13, map_shnmk12, dt_shnmk12, 7123 },
 };
-const int pp_nfonts = 5;
+const int pp_nfonts = (int)(sizeof pp_fonts / sizeof pp_fonts[0]);

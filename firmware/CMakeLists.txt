@@ -14,6 +14,9 @@ option(PICOPERL_FS_RESET "Recreate the drive from the built-in files on every bo
 # ON: also embed workshop/*/main.pl; they appear as /workshop/... on the drive,
 # so an example can be tried by copying it over /main.pl on the device
 option(PICOPERL_EMBED_WORKSHOP "Embed the workshop examples into the drive" OFF)
+# ON: also build in the gophers fonts (Tinyfont::GOPHERS_32PT / GOPHERS_58PT). They are CC BY-NC 4.0
+# (non-commercial), so they are left out of the default build; see THIRD_PARTY_NOTICES.md
+option(PICOPERL_FONT_GOPHERS "Build in the gophers fonts (CC BY-NC 4.0)" OFF)
 
 include(pico_sdk_import.cmake)
 
@@ -81,6 +84,9 @@ target_compile_definitions(picoperl PRIVATE
     PICO_MALLOC_PANIC=0
     PICOPERL_FS_RESET=$<BOOL:${PICOPERL_FS_RESET}>
 )
+if (PICOPERL_FONT_GOPHERS)
+    target_compile_definitions(picoperl PRIVATE PICOPERL_FONT_GOPHERS=1)
+endif()
 
 target_link_libraries(picoperl
     pico_stdlib
