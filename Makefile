@@ -17,7 +17,7 @@ test: $(BIN)
 # Run the keyboard script on the host with simulated GPIO (real-time sleeps).
 #   make sim PRESSED=5:9,6:10   (driven pin:read pin of pressed switches; zero-kb02: col:row)
 sim: $(BIN)
-	PICOPERL_SIM_CYCLES=$(or $(CYCLES),30) PICOPERL_SIM_PRESSED=$(PRESSED) $(BIN) scripts/main.pl
+	PICOPERL_SIM_CYCLES=$(or $(CYCLES),30) PICOPERL_SIM_PRESSED=$(PRESSED) $(BIN) scripts/zero_kb02_keymap.pl
 
 clean:
 	rm -rf build

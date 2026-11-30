@@ -11,7 +11,7 @@ pico-sdk + TinyUSB の上に載っていて、キーマトリクスのスキャ�
 
 ```
 PICOPERL/
-  main.pl                     ← 起動時に実行 (キーマップはここ)
+  main.pl                     ← 起動時に実行 (既定は 1 秒ごとに hello world! をシリアルに出す。キーマップもここに書く)
   lib/PicoPerl/Keyboard.pm    ← マトリクススキャン・デバウンス・レイヤー
   lib/PicoPerl/Keycodes.pm    ← MO()/TG() などのヘルパ (KC_* 定数はファームウェア内蔵の表から生成)
   README.TXT
@@ -66,7 +66,8 @@ keyboard_run(
 | `debounce_ms`, `settle_us`, `scan_interval_ms`, `caps_led` | タイミングと Caps Lock LED |
 | `on_report`, `on_press`, `on_release`, `on_encoder`, `on_idle` | コールバック |
 
-`scripts/main.pl` のデフォルトは **zero-kb02** (TinyGo Keeb Tour、Waveshare RP2040-Zero) 向けです:
+`scripts/zero_kb02_keymap.pl` は **zero-kb02** (TinyGo Keeb Tour、Waveshare RP2040-Zero) 向けのキーマップです
+(ドライブの `main.pl` に上書きコピーするか、`-DPICOPERL_SCRIPT=scripts/zero_kb02_keymap.pl` でビルドして使います):
 列 GPIO5-8 を High に駆動、行 GPIO9-11 をプルダウンで読む 3x4 マトリクス、エンコーダ GPIO3/4、
 エンコーダのボタン GPIO2。ファームウェアは `-DPICO_BOARD=waveshare_rp2040_zero` でビルドします
 (ジョイスティックは ADC 未対応のため使えません)。
@@ -88,7 +89,7 @@ sub hello { print "hello from ", __PACKAGE__, "\n" }
 src/          Perl サブセットインタプリタ本体 (ポータブルな C99、依存なし)
 host/         PC 用 CLI (テストと GPIO シミュレーション)
 firmware/     pico-sdk + TinyUSB + FatFs のファームウェア (CMake)
-scripts/      デフォルトの main.pl
+scripts/      デフォルトの main.pl (hello world)、zero-kb02 用のキーマップ、検証用スクリプト
 lib/          デフォルトのモジュール (PicoPerl::Keyboard, PicoPerl::Keycodes, PicoPerl::KeycodesTable)
 tools/        embed.pl: 初回起動時にドライブへ書き出すデフォルトファイルをファームウェアに埋め込む
 test/         本物の perl と出力を突き合わせるテスト
@@ -97,6 +98,10 @@ test/         本物の perl と出力を突き合わせるテスト
 ## ビルド
 
 ### ファームウェア
+
+ビルド済みの uf2 は [Releases](https://github.com/sago35/picoperl/releases) にあります
+(RP2040 用の 1 本で、`-DPICO_BOARD=waveshare_rp2040_zero` でビルドしたもの。既定の `main.pl` は 1 秒ごとに `hello world!` をシリアルに出すだけです)。
+自分でビルドする場合は以下のとおりです。
 
 必要なもの: pico-sdk (2.x)、arm-none-eabi-gcc、cmake、perl (ビルド時にスクリプト埋め込みに使う)。
 
@@ -127,7 +132,7 @@ make -j
 make            # build/picoperl
 make test       # test/t_*.pl を perl と picoperl の両方で実行して出力を比較 (test/e_*.pl はエラーメッセージを比較)
 PICOPERL_TEST_PERL=/path/to/perl make test   # 別バージョンの perl と比較 (5.44.0 で全テスト一致を確認済み)
-make sim PRESSED=5:9,6:10  # scripts/main.pl を GPIO シミュレーションで実行 (駆動ピン:読み取りピン、単独ピンは "2")
+make sim PRESSED=5:9,6:10  # scripts/zero_kb02_keymap.pl を GPIO シミュレーションで実行 (駆動ピン:読み取りピン、単独ピンは "2")
 ```
 
 ホスト版の `use`/`require` は スクリプトのディレクトリ、`./lib`、`<script dir>/lib`、
@@ -173,7 +178,7 @@ EOF です。
 | `Encoder` | `my $e = Encoder->new($a, $b, precision => 4)`; `$e->read` (前回からのクリック数), `$e->position`, `$e->read_raw` (割り込みデコード)。コールバック: `Encoder->new(3, 4, on_turn => sub { my ($clicks) = @_; ... })` |
 | `Ssd1306` | `my $d = Ssd1306->new(sda => 12, scl => 13, address => 0x3C, width => 128, height => 64, rotation => 180)`; `$d->clear_display`, `$d->set_pixel($x,$y,$c)`, `$d->display`, `$d->size`, `$d->set_rotation`, `$d->invert`, `$d->contrast` + `Gfx` の描画メソッド |
 | `Gfx` | フレームバッファ (C 実装): `line`, `rectangle`, `filled_rectangle`, `circle`, `filled_circle`, `triangle`, `filled_triangle`, `write_line($font, $x, $y, $text, $c, $scale)` (x,y はベースライン)、`Gfx::fonts()` |
-| `Tinydraw` / `Tinyfont` | tinygo 風の関数形式: `Tinydraw::Rectangle($d, ...)`, `Tinyfont::WriteLine($d, Tinyfont::FREEMONO_BOLD_9PT, $x, $y, "hello", $c)`。内蔵フォント: `classic` (5x7), `freemono_bold_9pt`, `gophers_32pt`, `gophers_58pt` (CC BY-NC 4.0 ã®ããæ¢å®ã®ãã«ãã«ã¯å¥ããã`make uf2 GOPHERS=1` ã§å¥ã), `shnmk12` (東雲 12px、UTF-8 でかな + JIS 第 1/2 水準漢字、フラッシュ +約 160 KB) |
+| `Tinydraw` / `Tinyfont` | tinygo 風の関数形式: `Tinydraw::Rectangle($d, ...)`, `Tinyfont::WriteLine($d, Tinyfont::FREEMONO_BOLD_9PT, $x, $y, "hello", $c)`。内蔵フォント: `classic` (5x7), `freemono_bold_9pt`, `gophers_32pt`, `gophers_58pt` (CC BY-NC 4.0 のため既定のビルドには入らず、`make uf2 GOPHERS=1` で入る), `shnmk12` (東雲 12px、UTF-8 でかな + JIS 第 1/2 水準漢字、フラッシュ +約 160 KB) |
 | `Midi` | USB MIDI: `my $m = Midi->new`; `$m->note_on($cable, $ch, Midi::C4, $vel)`, `note_off`, `control_change` (`Midi::CC_MODULATION_WHEEL` など), `pitch_bend($cable, $ch, $v14)`, `program_change`, `write($cable, @bytes)`。音名定数 `Midi::A0`〜`Midi::G9` (= MIDI ノート番号) || `I2c` (低レベル) | `I2c::_init($bus, $sda, $scl, $hz)`, `I2c::_write($bus, $addr, $bytes)`, `I2c::_read($bus, $addr, $n)` |
 | `Adc` | `my $a = Adc->new(29)` (GPIO26-29); `$a->get` (0..0xFFFF、TinyGo 互換), `$a->read_raw` (0..4095), `$a->voltage`; `Adc->new(Adc::TEMPERATURE)->temperature` |
 | `Hid` | `Hid::keyboard_report($mod, @keys)`, `Hid::ready()`, `Hid::leds()`, `Hid::consumer_report($usage)` (0xE2 ミュート, 0xE9/0xEA 音量, 0 で離す), `Hid::consumer_ready()`, `Hid::mouse_report($buttons, $dx, $dy, $wheel, $pan)`, `Hid::mouse_ready()`。`use Hid qw(keyboard_report)` で import 可 |
@@ -832,8 +837,8 @@ picoperl には zlib が無いので、付属テストには `PERL5_AT_NO_ZLIB=1
 - インタプリタはヒープから確保した 48 KiB の専用スタックで動きます (pico-sdk 既定の
   スタックは RAM 末尾の 8 KiB スクラッチ領域で、ヒープとの衝突から保護されないため)。
 - RAM は 264 KiB しかないので、実行し終えたファイルトップレベルの文の AST は解放されます。
-  デフォルト構成 (`main.pl` + `PicoPerl::Keyboard`) でヒープ使用量は 60 KB 程度です
-  (PC 版では `PICOPERL_MEMSTAT=1 build/picoperl scripts/main.pl` で確認できます)。
+  キーボード構成 (`scripts/zero_kb02_keymap.pl` + `PicoPerl::Keyboard`) でヒープ使用量は 60 KB 程度です
+  (PC 版では `PICOPERL_MEMSTAT=1 build/picoperl scripts/zero_kb02_keymap.pl` で確認できます)。
 - メモリが尽きた場合は `picoperl: out of memory` を表示して再起動します。再起動後は main.pl を実行せず、
   理由をシリアルに 3 秒おきに表示して (LED は点滅)、ドライブ上のファイルが保存し直されるのを待ちます。
   スクリプトを小さくして保存すれば、そこから読み込み直します。
